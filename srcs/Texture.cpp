@@ -7,15 +7,10 @@
 #include <string>
 
 #include "custom/ImageLoader.hpp"
-#include "custom/Logger.hpp"
 #include "custom/Texture.hpp"
 
 Texture::Texture(const std::string& imgPath) {
   ft_image::ImageData imgData = ft_image::loadImage(imgPath);
-  if (imgData.data.empty()) {
-    Logger::error("failed to load texture: " + imgPath);
-    return;
-  }
   glGenTextures(1, &this->ID);
   glBindTexture(GL_TEXTURE_2D, this->ID);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);

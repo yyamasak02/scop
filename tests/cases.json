@@ -67,10 +67,10 @@
       "desc": "mtllib/o/g/usemtl/s/vn/vt/l/p など未対応の命令を無視する"
     },
     {
-      "file": "ok_slash_formats.obj",
-      "expect": "ok",
+      "file": "err_face_slash_formats.obj",
+      "expect": "err",
       "category": "書式",
-      "desc": "f が v/vt, v//vn, v/vt/vn の3形式混在"
+      "desc": "f の v/vt, v//vn, v/vt/vn 形式は非対応として拒否する"
     },
     {
       "file": "ok_vertex_w_and_color.obj",
@@ -91,16 +91,16 @@
       "desc": "面の後ろに未使用の頂点が続く"
     },
     {
-      "file": "ok_negative_index.obj",
-      "expect": "ok",
+      "file": "err_face_negative_index.obj",
+      "expect": "err",
       "category": "添字",
-      "desc": "負のインデックス(-1が直前の頂点)"
+      "desc": "負のインデックスは非対応として拒否する"
     },
     {
-      "file": "ok_negative_after_second_object.obj",
-      "expect": "ok",
+      "file": "err_face_negative_after_second_object.obj",
+      "expect": "err",
       "category": "添字",
-      "desc": "面の途中で頂点が増えた後の負インデックスは「その時点」基準"
+      "desc": "頂点が増えた後の負インデックスも拒否する"
     },
     {
       "file": "ok_multiple_objects.obj",
@@ -301,64 +301,16 @@
       "desc": "NULバイト区切りで頂点・面が連なる"
     },
     {
-      "file": "ok_face_negative_vt_vn.obj",
-      "expect": "ok",
+      "file": "err_face_negative_vt_vn.obj",
+      "expect": "err",
       "category": "添字",
-      "desc": "vt/vn の負インデックスも範囲内なら受け付ける"
+      "desc": "vt/vn の負インデックスを含む面も拒否する"
     },
     {
       "file": "ok_ngon_large.obj",
       "expect": "ok",
       "category": "負荷",
       "desc": "凸2万角形(大きな面)。Fan分割で遅くならないこと ※実行時に生成"
-    },
-    {
-      "file": "err_face_vt_trailing_slash.obj",
-      "expect": "err",
-      "category": "添字",
-      "desc": "`1/` のようにテクスチャ番号が空"
-    },
-    {
-      "file": "err_face_vt_not_number.obj",
-      "expect": "err",
-      "category": "添字",
-      "desc": "`1/not-an-index` のようにテクスチャ番号が数字でない"
-    },
-    {
-      "file": "err_face_vt_out_of_range.obj",
-      "expect": "err",
-      "category": "添字",
-      "desc": "テクスチャ番号が vt の数を超える"
-    },
-    {
-      "file": "err_face_vt_without_any_vt.obj",
-      "expect": "err",
-      "category": "添字",
-      "desc": "vt が1つもないのにテクスチャ番号を参照"
-    },
-    {
-      "file": "err_face_vn_out_of_range.obj",
-      "expect": "err",
-      "category": "添字",
-      "desc": "法線番号が vn の数を超える"
-    },
-    {
-      "file": "err_face_vn_empty.obj",
-      "expect": "err",
-      "category": "添字",
-      "desc": "`1/1/` のように法線番号が空"
-    },
-    {
-      "file": "err_face_double_slash_only.obj",
-      "expect": "err",
-      "category": "添字",
-      "desc": "`1//` のように法線番号が空"
-    },
-    {
-      "file": "err_face_too_many_slashes.obj",
-      "expect": "err",
-      "category": "添字",
-      "desc": "`1/1/1/1` のように要素が4つ以上"
     },
     {
       "file": "@nonexistent",

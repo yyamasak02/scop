@@ -4,9 +4,9 @@
 #include <fstream>
 #include <iostream>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 
-#include "custom/Logger.hpp"
 #include "custom/Matrix.hpp"
 #include "custom/Shader.hpp"
 
@@ -34,7 +34,8 @@ Shader::Shader(const char* vertexPath, const char* fragmentPath) {
     vertexCode = vShaderStream.str();
     fragmentCode = fShaderStream.str();
   } catch (std::ifstream::failure& e) {
-    Logger::error(std::string("failed to read shader file: ") + e.what());
+    throw std::runtime_error(std::string("failed to read shader file: ") +
+                             vertexPath + ", " + fragmentPath);
   }
   const char* vShaderCode = vertexCode.c_str();
   const char* fShaderCode = fragmentCode.c_str();
@@ -95,14 +96,17 @@ void Shader::checkCompileErrors(GLuint shader, std::string type) {
     glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
     if (!success) {
       glGetShaderInfoLog(shader, 1024, NULL, infoLog);
-      Logger::error("shader compilation failed (" + type + "):\n" +
-                    std::string(infoLog));
+      glDeleteShader(shader);
+      throw std::runtime_error("shader compilation failed (" + type + "):\n" +
+                               std::string(infoLog));
     }
   } else {
     glGetProgramiv(shader, GL_LINK_STATUS, &success);
     if (!success) {
       glGetProgramInfoLog(shader, 1024, NULL, infoLog);
-      Logger::error("shader program linking failed:\n" + std::string(infoLog));
+      glDeleteProgram(shader);
+      throw std::runtime_error("shader program linking failed:\n" +
+                               std::string(infoLog));
     }
   }
 }
