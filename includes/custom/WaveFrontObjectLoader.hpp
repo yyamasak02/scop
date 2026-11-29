@@ -21,5 +21,5 @@ class WaveFrontObjectLoader {
   WaveFrontObjectLoader() = delete;
 
   static int faceAxis(const std::vector<ft_math::Vec3>& pos,
-                      const std::vector<int>& face);
+                      const std::vector<int>& face, float* sign);
 };
