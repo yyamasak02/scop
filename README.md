@@ -33,9 +33,15 @@ scop は、OpenGL を使って Wavefront OBJ 形式（`.obj`）の 3D モデル�
 ### インストール
 
 ```bash
-# Ubuntu / Debian（ワンライナー）
 make install
 ```
+
+`make install` は OS に応じて次を実行します（42 の学内は GLFW 導入済みのため不要）。
+
+| OS               | 実行内容                                                                                      |
+| ---------------- | --------------------------------------------------------------------------------------------- |
+| Ubuntu / Debian  | `sudo apt update && sudo apt install -y build-essential pkg-config xorg-dev libgl1-mesa-dev libglfw3-dev` |
+| macOS            | `brew install glfw`                                                                           |
 
 ### ビルド
 
