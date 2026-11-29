@@ -46,6 +46,10 @@ ImageData loadImage(const std::string& image_path) {
 
   unsigned char dibSizeBytes[4];
   file.read(reinterpret_cast<char*>(dibSizeBytes), 4);
+  if (!file) {
+    throw std::runtime_error("failed to read texture DIB header: " +
+                             image_path);
+  }
   uint32_t dibSize = readU32(dibSizeBytes);
   if (dibSize < 40 || dibSize > 1024) {
     throw std::runtime_error("texture has unsupported DIB header: " +
