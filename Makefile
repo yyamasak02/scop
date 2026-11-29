@@ -27,8 +27,6 @@ all: $(PROGRAMS)
 # Root program (scop) uses .cpp files directly under srcs/
 OBJS := $(patsubst $(SRCDIR)/%.cpp,$(OBJDIR)/%.o,$(wildcard $(SRCDIR)/*.cpp))
 
-# 実ファイル scop を成果物として扱う(.PHONY にしない)ので、
-# オブジェクトが更新されたときだけ再リンクされる
 scop: $(OBJS)
 	$(CPP) $(CPP_FLAGS) $(INCLUDES) -o $@ $^ $(LIBS)
 

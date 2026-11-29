@@ -4,7 +4,6 @@
 #include <GLFW/glfw3.h>
 // clang-format on
 
-#include <format>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -33,16 +32,13 @@ void processObjectInput(GLFWwindow* window, float deltaTime);
 
 const unsigned int SCR_WIDTH = 800;
 const unsigned int SCR_HEIGHT = 600;
-// モデル用テクスチャをつなぐテクスチャユニット(GPUの差し込み口)の番号。
-// bind() とシェーダーの sampler2D への指定で同じ値を使う必要がある。
 const int MODEL_TEXTURE_UNIT = 0;
 
 void initialize() {
 #ifdef __APPLE__
-  // Cocoa経由だとcwdが変更され相対パスが崩れるのでヒント追加
   glfwInitHint(GLFW_COCOA_CHDIR_RESOURCES, GLFW_FALSE);
 #endif
-  glfwInit();
+  if (!glfwInit()) throw std::runtime_error("Failed to initialize GLFW");
   glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
   glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
   glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
@@ -58,15 +54,18 @@ struct AppContext {
   bool isCameraLocked = false;
   bool firstMouse = true;
   bool textureMode = false;
-  bool autoRotate = true;  // Rキーで切り替える自動回転のON/OFF
+  bool autoRotate = true;
   float aspect = static_cast<float>(SCR_WIDTH) / static_cast<float>(SCR_HEIGHT);
   MotionMode::MotionModeValue motionMode = MotionMode::Camera;
 };
+
+void resetMouseTracking(AppContext* ctx) { ctx->firstMouse = true; }
 
 int main(int ac, char** av) {
   GLFWwindow* window = nullptr;
 
   try {
+    if (ac > 2) throw std::runtime_error("usage: ./scop [path/to/model.obj]");
     std::string objPath = "resources/42.obj";
     if (ac > 1) objPath = av[1];
     ObjData obj = WaveFrontObjectLoader::load(objPath);
@@ -86,8 +85,8 @@ int main(int ac, char** av) {
     {
       Camera camera(ft_math::Vec3(5.0f, 0.0f, 0.0f),
                     ft_math::Vec3(0.0f, 1.0f, 0.0f), 180.0f, 0.0f);
-      // モデルは原点中心に正規化済みなので、初期位置も原点(画面中央)
-      Transform transform = Transform(ft_math::Vec3(0.0f), 0.0f, 2.5f);
+      const ft_math::Vec3 origin(0.0f);
+      Transform transform(origin, 0.0f, 2.5f);
       AppContext ctx{&camera, &transform};
       glfwSetFramebufferSizeCallback(window, framebufferSizeCallback);
       glfwSetWindowUserPointer(window, &ctx);
@@ -95,8 +94,7 @@ int main(int ac, char** av) {
       glfwSetCursorPosCallback(window, mouseCallback);
       glfwSetScrollCallback(window, scrollCallback);
       glfwSetKeyCallback(window, keyCallback);
-      // モデル描画用: 面ごとの色とテクスチャを blendFactor で混ぜる
-      printHelp();  // 起動時にも操作一覧を出す
+      printHelp();
       Shader shader("resources/glsl/model.vs", "resources/glsl/model.fs");
       shader.use();
       Mesh mesh;
@@ -175,10 +173,9 @@ void printHelp() {
 
 void framebufferSizeCallback(GLFWwindow* window, int width, int height) {
   glViewport(0, 0, width, height);
-  // 投影行列の縦横比もウィンドウに合わせる(固定だとリサイズで歪む)。
-  // 最小化時は高さ0になるので0除算を避ける。
   AppContext* ctx = static_cast<AppContext*>(glfwGetWindowUserPointer(window));
-  if (ctx != nullptr && width > 0 && height > 0)
+  const bool hasArea = width > 0 && height > 0;
+  if (ctx != nullptr && hasArea)
     ctx->aspect = static_cast<float>(width) / static_cast<float>(height);
 }
 
@@ -188,7 +185,7 @@ void mouseCallback(GLFWwindow* window, double xpos, double ypos) {
 
   AppContext* ctx = static_cast<AppContext*>(glfwGetWindowUserPointer(window));
   if (ctx->isCameraLocked) {
-    ctx->firstMouse = true;
+    resetMouseTracking(ctx);
     return;
   }
   if (ctx->firstMouse) {
@@ -198,11 +195,11 @@ void mouseCallback(GLFWwindow* window, double xpos, double ypos) {
   }
 
   double xoffset = xpos - lastX;
-  double yoffset = lastY - ypos;  // ← Y軸は反転（上がプラス）
+  double upwardOffset = lastY - ypos;
   lastX = xpos;
   lastY = ypos;
 
-  ctx->camera->processMouseMovement(xoffset, yoffset);
+  ctx->camera->processMouseMovement(xoffset, upwardOffset);
 }
 
 void mouseButtonCallback(GLFWwindow* window, int button, int action, int mods) {
@@ -210,9 +207,7 @@ void mouseButtonCallback(GLFWwindow* window, int button, int action, int mods) {
   AppContext* ctx = static_cast<AppContext*>(glfwGetWindowUserPointer(window));
   if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS) {
     ctx->isCameraLocked = !ctx->isCameraLocked;
-    // ロックされた瞬間、あるいは解除された瞬間に
-    // 次の移動でワープしないよう firstMouse を true にしておく
-    ctx->firstMouse = true;
+    resetMouseTracking(ctx);
   }
 }
 
@@ -242,10 +237,8 @@ void keyCallback(GLFWwindow* window, int key, int scancode, int action,
 
   if (key == GLFW_KEY_T && action == GLFW_PRESS)
     ctx->textureMode = !(ctx->textureMode);
-  // R: 自動回転の停止/再開(ユーザーが自動回転を制御できる)
   if (key == GLFW_KEY_R && action == GLFW_PRESS)
     ctx->autoRotate = !(ctx->autoRotate);
-  // H: 操作一覧を標準出力に表示
   if (key == GLFW_KEY_H && action == GLFW_PRESS) printHelp();
 }
 
@@ -290,18 +283,17 @@ void processObjectInput(GLFWwindow* window, float deltaTime) {
   else if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS)
     ctx->transform->move(ctx->camera->up, deltaTime);
 
-  // 3軸まわりの回転: ↑↓=X軸, ←→=Y軸, Q/E=Z軸
-  const float step = 1.5f * deltaTime;
+  const float rotationStep = 1.5f * deltaTime;
   if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS)
-    ctx->transform->rotationX += step;
+    ctx->transform->rotationX += rotationStep;
   else if (glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS)
-    ctx->transform->rotationX -= step;
+    ctx->transform->rotationX -= rotationStep;
   if (glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS)
-    ctx->transform->rotation += step;
+    ctx->transform->rotation += rotationStep;
   else if (glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS)
-    ctx->transform->rotation -= step;
+    ctx->transform->rotation -= rotationStep;
   if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)
-    ctx->transform->rotationZ += step;
+    ctx->transform->rotationZ += rotationStep;
   else if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS)
-    ctx->transform->rotationZ -= step;
+    ctx->transform->rotationZ -= rotationStep;
 }
